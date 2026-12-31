@@ -166,6 +166,19 @@ describe('OpenAPIClientAxios', () => {
       checkHasOperationMethods(api.client);
     });
 
+    test('uses baseURLVariables for server variables without an enum', async () => {
+      const api = new OpenAPIClientAxios({
+        definition,
+        withServer: {
+          url: 'https://{tenant}.example.com:{port}/{basePath}',
+          variables: { tenant: { default: 'demo' }, port: { default: '443' }, basePath: { default: 'v1' } },
+        },
+        baseURLVariables: { tenant: 'acme', port: 8443 },
+      });
+      await api.init();
+      expect(api.getBaseURL()).toEqual('https://acme.example.com:8443/v1');
+    });
+
     test('can be initialized using alternative server using object', async () => {
       const url = 'http://examplde.com/v5';
       const api = new OpenAPIClientAxios({ definition, withServer: { url } });
