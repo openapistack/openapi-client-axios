@@ -416,6 +416,10 @@ export class OpenAPIClientAxios {
             );
           }
         }
+      } else if (varValue !== undefined && varValue !== null) {
+        // enum is optional: without one, use the supplied value as is
+
+        baseURLVariablesResolved[name] = `${varValue}`;
       } else {
         // if varValue doesn't exist: get default
 
