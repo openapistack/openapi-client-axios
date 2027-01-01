@@ -521,6 +521,35 @@ describe('OpenAPIClientAxios', () => {
       );
     });
 
+    test.each(['x-petshop-id', 'X-Petshop-Id'])(
+      'header parameter takes precedence over the default %s header',
+      async (defaultHeader) => {
+        const api = new OpenAPIClientAxios({ definition });
+        const client = await api.init();
+        client.defaults.headers.common[defaultHeader] = 'default-shop';
+
+        const { headers } = api.getAxiosConfigForOperation('getPetById', [{ petId: 1, 'x-petshop-id': 'test-shop' }]);
+        const sent = Object.entries(headers).filter(([name]) => name.toLowerCase() === 'x-petshop-id');
+        expect(sent).toEqual([['x-petshop-id', 'test-shop']]);
+
+        const withoutParam = api.getAxiosConfigForOperation('getPetById', [{ petId: 1 }]);
+        expect(withoutParam.headers).toMatchObject({ [defaultHeader]: 'default-shop' });
+      },
+    );
+
+    test('header parameter takes precedence over method specific default headers', async () => {
+      const api = new OpenAPIClientAxios({ definition, applyMethodCommonHeaders: true });
+      const client = await api.init();
+      client.defaults.headers.get['X-Petshop-Id'] = 'default-shop';
+
+      const { headers } = api.getAxiosConfigForOperation('getPetById', [{ petId: 1, 'x-petshop-id': 'test-shop' }]);
+      const sent = Object.entries(headers).filter(([name]) => name.toLowerCase() === 'x-petshop-id');
+      expect(sent).toEqual([['x-petshop-id', 'test-shop']]);
+
+      const withoutParam = api.getAxiosConfigForOperation('getPetById', [{ petId: 1 }]);
+      expect(withoutParam.headers).toMatchObject({ 'X-Petshop-Id': 'default-shop' });
+    });
+
     test('getPetById([{ name: "petId", value: "1", in: "path" }]) calls GET /pets/1', async () => {
       const api = new OpenAPIClientAxios({ definition });
       const client = await api.init();

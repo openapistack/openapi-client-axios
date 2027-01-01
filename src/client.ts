@@ -572,18 +572,30 @@ export class OpenAPIClientAxios {
     // full url with query string
     const url = `${this.getBaseURL(operation)}${path}${queryString ? `?${queryString}` : ''}`;
 
+    // headers passed as operation parameters take precedence over the defaults
+    const headerParams = new Set(
+      Object.keys(headers)
+        .filter((name) => headers[name] !== undefined)
+        .map((name) => name.toLowerCase()),
+    );
+    const setDefaultHeader = (name: string, value: unknown) => {
+      if (!headerParams.has(name.toLowerCase())) {
+        // axios 1.x types include AxiosHeaders in Object.entries values; copy as a raw header
+        (headers as Record<string, unknown>)[name] = value;
+      }
+    };
+
     // add default common headers
     const defaultHeaders = this.client.defaults.headers;
     for (const [key, val] of Object.entries(defaultHeaders.common ?? {})) {
-      // axios 1.x types include AxiosHeaders in Object.entries values; copy as a raw header
-      (headers as Record<string, unknown>)[key] = val;
+      setDefaultHeader(key, val);
     }
 
     // add method specific default headers
     if (this.applyMethodCommonHeaders) {
       const methodHeaders: AxiosRequestHeaders = (defaultHeaders as any)[operation.method] ?? {};
       for (const [key, val] of Object.entries(methodHeaders)) {
-        (headers as Record<string, unknown>)[key] = val;
+        setDefaultHeader(key, val);
       }
     }
 
