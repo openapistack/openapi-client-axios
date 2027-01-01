@@ -1098,6 +1098,254 @@ describe('OpenAPIClientAxios', () => {
     });
   });
 
+  describe('path parameter serialization', () => {
+    test('array path param with default style (simple, explode: false) serializes as comma-separated', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/b/{ids}': {
+              get: {
+                operationId: 'getB',
+                parameters: [
+                  {
+                    name: 'ids',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'integer' } },
+                    // default is style: 'simple', explode: false
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getB', [{ ids: [3, 4, 5] }]);
+      expect(config.path).toEqual('/b/3,4,5');
+    });
+
+    test('object path param with default style (simple, explode: false) serializes as comma-separated key-value pairs', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/c/{obj}': {
+              get: {
+                operationId: 'getC',
+                parameters: [
+                  {
+                    name: 'obj',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'object' },
+                    // default is style: 'simple', explode: false
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } } as any]);
+      expect(config.path).toEqual('/c/role,admin,firstName,Alex');
+    });
+
+    test('object path param with style: simple, explode: true serializes as comma-separated key=value pairs', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/c/{obj}': {
+              get: {
+                operationId: 'getC',
+                parameters: [
+                  {
+                    name: 'obj',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'object' },
+                    style: 'simple',
+                    explode: true,
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } } as any]);
+      expect(config.path).toEqual('/c/role=admin,firstName=Alex');
+    });
+
+    test('array path param with style: label, explode: false serializes as dot-prefixed comma-separated values', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/d/{id}': {
+              get: {
+                operationId: 'getD',
+                parameters: [
+                  {
+                    name: 'id',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'integer' } },
+                    style: 'label',
+                    explode: false,
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getD', [{ id: [3, 4, 5] }]);
+      expect(config.path).toEqual('/d/.3,4,5');
+    });
+
+    test('array path param with style: label, explode: true serializes as dot-separated values', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/d/{id}': {
+              get: {
+                operationId: 'getD',
+                parameters: [
+                  {
+                    name: 'id',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'integer' } },
+                    style: 'label',
+                    explode: true,
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getD', [{ id: [3, 4, 5] }]);
+      expect(config.path).toEqual('/d/.3.4.5');
+    });
+
+    test('array path param with style: matrix, explode: true serializes as repeated ;name=value pairs', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/e/{id}': {
+              get: {
+                operationId: 'getE',
+                parameters: [
+                  {
+                    name: 'id',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'integer' } },
+                    style: 'matrix',
+                    explode: true,
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getE', [{ id: [3, 4, 5] }]);
+      expect(config.path).toEqual('/e/;id=3;id=4;id=5');
+    });
+
+    test('array path param with style: matrix, explode: false serializes as ;name=comma-separated values', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/e/{id}': {
+              get: {
+                operationId: 'getE',
+                parameters: [
+                  {
+                    name: 'id',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'integer' } },
+                    style: 'matrix',
+                    explode: false,
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getE', [{ id: [3, 4, 5] }]);
+      expect(config.path).toEqual('/e/;id=3,4,5');
+    });
+
+    test('path param with special characters is percent-encoded exactly once', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/f/{name}': {
+              get: {
+                operationId: 'getF',
+                parameters: [
+                  {
+                    name: 'name',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'string' },
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getF', [{ name: 'a b/c%d$e' }]);
+      expect(config.path).toEqual('/f/a%20b%2Fc%25d%24e');
+    });
+
+    test('array path param items with special characters are percent-encoded exactly once', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/b/{ids}': {
+              get: {
+                operationId: 'getB',
+                parameters: [
+                  {
+                    name: 'ids',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'array', items: { type: 'string' } },
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getB', [{ ids: ['a b', 'c/d'] }]);
+      expect(config.path).toEqual('/b/a%20b,c%2Fd');
+    });
+  });
+
   describe('axios methods', () => {
     test("get('/pets') calls GET /pets", async () => {
       const api = new OpenAPIClientAxios({ definition });

@@ -16,6 +16,7 @@ import {
   ParameterObject,
 } from './types/client';
 import { serializeQueryParameter } from './query-serializer';
+import { serializePathParameter } from './path-serializer';
 
 /**
  * OpenAPIClient is an AxiosInstance extended with operation methods
@@ -560,11 +561,14 @@ export class OpenAPIClientAxios {
     // path parameters
     const pathBuilder = bath(operation.path);
     // make sure all path parameters are set
+    let path = operation.path;
     for (const name of pathBuilder.names) {
       const value = pathParams[name];
       pathParams[name] = `${value}`;
+      const param = parameters.find((p) => p.name === name && p.in === 'path');
+      const serialized = serializePathParameter(param, name, value);
+      path = path.split(`{${name}}`).join(serialized);
     }
-    const path = pathBuilder.path(pathParams);
 
     // queryString parameter
     const queryString = queryStringParts.join('&');
