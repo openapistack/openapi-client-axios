@@ -1022,7 +1022,7 @@ describe('OpenAPIClientAxios', () => {
         }
       })});
       await api.init();
-      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } } as any]);
+      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } }]);
       expect(config.queryString).toMatch(/filter\[role\]=admin/);
       expect(config.queryString).toMatch(/filter\[firstName\]=Alex/);
     });
@@ -1046,7 +1046,7 @@ describe('OpenAPIClientAxios', () => {
         }
       })});
       await api.init();
-      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } } as any]);
+      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } }]);
       expect(config.queryString).toMatch(/role=admin/);
       expect(config.queryString).toMatch(/firstName=Alex/);
     });
@@ -1070,7 +1070,7 @@ describe('OpenAPIClientAxios', () => {
         }
       })});
       await api.init();
-      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } } as any]);
+      const config = api.getRequestConfigForOperation('getUsers', [{ filter: { role: 'admin', firstName: 'Alex' } }]);
       expect(config.queryString).toMatch(/filter=role,admin,firstName,Alex/);
     });
 
@@ -1149,7 +1149,7 @@ describe('OpenAPIClientAxios', () => {
         }),
       });
       await api.init();
-      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } } as any]);
+      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } }]);
       expect(config.path).toEqual('/c/role,admin,firstName,Alex');
     });
 
@@ -1177,8 +1177,36 @@ describe('OpenAPIClientAxios', () => {
         }),
       });
       await api.init();
-      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } } as any]);
+      const config = api.getRequestConfigForOperation('getC', [{ obj: { role: 'admin', firstName: 'Alex' } }]);
       expect(config.path).toEqual('/c/role=admin,firstName=Alex');
+    });
+
+    test('object path param with a string toString property serializes without invoking it as a function', async () => {
+      const api = new OpenAPIClientAxios({
+        definition: createDefinition({
+          paths: {
+            '/c/{obj}': {
+              get: {
+                operationId: 'getC',
+                parameters: [
+                  {
+                    name: 'obj',
+                    in: 'path',
+                    required: true,
+                    schema: { type: 'object' },
+                    // default is style: 'simple', explode: false
+                  },
+                ],
+                responses: { '200': { description: 'ok' } },
+              },
+            },
+          },
+        }),
+      });
+      await api.init();
+      const config = api.getRequestConfigForOperation('getC', [{ obj: { toString: 'literal', role: 'admin' } }]);
+      expect(config.path).toEqual('/c/toString,literal,role,admin');
+      expect(config.pathParams).toEqual({ obj: 'toString,literal,role,admin' });
     });
 
     test('array path param with style: label, explode: false serializes as dot-prefixed comma-separated values', async () => {

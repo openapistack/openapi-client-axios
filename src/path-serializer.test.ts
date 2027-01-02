@@ -55,6 +55,12 @@ describe('serializePathParameter', () => {
       expect(serializePathParameter(param('simple', true), 'id', value)).toEqual('role=admin,firstName=Alex');
     });
 
+    test('serializes an exploded object with an empty-string value as just the key', () => {
+      expect(serializePathParameter(param('simple', true), 'id', { role: '', firstName: 'Alex' })).toEqual(
+        'role,firstName=Alex',
+      );
+    });
+
     test('serializes an empty object as empty', () => {
       expect(serializePathParameter(param('simple', false), 'id', {})).toEqual('');
       expect(serializePathParameter(param('simple', true), 'id', {})).toEqual('');
@@ -94,9 +100,9 @@ describe('serializePathParameter', () => {
       expect(serializePathParameter(param('label', true), 'id', [3, 4, 5])).toEqual('.3.4.5');
     });
 
-    test('serializes an empty array as a single dot', () => {
-      expect(serializePathParameter(param('label', false), 'id', [])).toEqual('.');
-      expect(serializePathParameter(param('label', true), 'id', [])).toEqual('.');
+    test('serializes an empty array as empty', () => {
+      expect(serializePathParameter(param('label', false), 'id', [])).toEqual('');
+      expect(serializePathParameter(param('label', true), 'id', [])).toEqual('');
     });
 
     test('percent-encodes array items while leaving structural delimiters unescaped', () => {
@@ -114,9 +120,15 @@ describe('serializePathParameter', () => {
       expect(serializePathParameter(param('label', true), 'id', value)).toEqual('.role=admin.firstName=Alex');
     });
 
-    test('serializes an empty object as a single dot', () => {
-      expect(serializePathParameter(param('label', false), 'id', {})).toEqual('.');
-      expect(serializePathParameter(param('label', true), 'id', {})).toEqual('.');
+    test('serializes an exploded object with an empty-string value as just the key', () => {
+      expect(serializePathParameter(param('label', true), 'id', { role: '', firstName: 'Alex' })).toEqual(
+        '.role.firstName=Alex',
+      );
+    });
+
+    test('serializes an empty object as empty', () => {
+      expect(serializePathParameter(param('label', false), 'id', {})).toEqual('');
+      expect(serializePathParameter(param('label', true), 'id', {})).toEqual('');
     });
 
     test('percent-encodes object keys and values while leaving structural delimiters unescaped', () => {
@@ -150,9 +162,13 @@ describe('serializePathParameter', () => {
       expect(serializePathParameter(param('matrix', true), 'id', [3, 4, 5])).toEqual(';id=3;id=4;id=5');
     });
 
-    test('serializes an empty array as ;name', () => {
-      expect(serializePathParameter(param('matrix', false), 'id', [])).toEqual(';id');
-      expect(serializePathParameter(param('matrix', true), 'id', [])).toEqual(';id');
+    test('serializes an exploded array with an empty-string item as ;name without =', () => {
+      expect(serializePathParameter(param('matrix', true), 'id', ['', 'x'])).toEqual(';id;id=x');
+    });
+
+    test('serializes an empty array as empty', () => {
+      expect(serializePathParameter(param('matrix', false), 'id', [])).toEqual('');
+      expect(serializePathParameter(param('matrix', true), 'id', [])).toEqual('');
     });
 
     test('percent-encodes array items while leaving structural delimiters unescaped', () => {
@@ -170,9 +186,15 @@ describe('serializePathParameter', () => {
       expect(serializePathParameter(param('matrix', true), 'id', value)).toEqual(';role=admin;firstName=Alex');
     });
 
-    test('serializes an empty object as ;name', () => {
-      expect(serializePathParameter(param('matrix', false), 'id', {})).toEqual(';id');
-      expect(serializePathParameter(param('matrix', true), 'id', {})).toEqual(';id');
+    test('serializes an exploded object with an empty-string value as just the key', () => {
+      expect(serializePathParameter(param('matrix', true), 'id', { role: '', firstName: 'Alex' })).toEqual(
+        ';role;firstName=Alex',
+      );
+    });
+
+    test('serializes an empty object as empty', () => {
+      expect(serializePathParameter(param('matrix', false), 'id', {})).toEqual('');
+      expect(serializePathParameter(param('matrix', true), 'id', {})).toEqual('');
     });
 
     test('percent-encodes object keys and values while leaving structural delimiters unescaped', () => {

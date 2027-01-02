@@ -38,12 +38,15 @@ export enum ParamType {
  */
 export declare type ImplicitParamValue = string | number;
 export interface ExplicitParamValue {
-  value: string | number;
+  value: ImplicitParamValue | ImplicitParamValue[] | Record<string, ImplicitParamValue | ImplicitParamValue[]>;
   name: string;
   in?: ParamType | string;
 }
 export interface UnknownParamsObject {
-  [parameter: string]: ImplicitParamValue | ImplicitParamValue[];
+  [parameter: string]:
+    | ImplicitParamValue
+    | ImplicitParamValue[]
+    | Record<string, ImplicitParamValue | ImplicitParamValue[]>;
 }
 export declare type ParamsArray = ExplicitParamValue[];
 export declare type SingleParam = ImplicitParamValue;

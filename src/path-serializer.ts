@@ -20,6 +20,14 @@ export const serializePathParameter = (param: ParameterObject | undefined, name:
   const style = param?.style || 'simple';
   const explode = param?.explode !== undefined ? param.explode : false;
 
+  // Per RFC 6570 §§2.3 and 3.2.1, empty arrays and objects expand to an empty string
+  if (
+    (Array.isArray(value) && value.length === 0) ||
+    (value !== null && typeof value === 'object' && Object.keys(value).length === 0)
+  ) {
+    return '';
+  }
+
   // Handle arrays
   if (Array.isArray(value)) {
     return serializeArrayParameter(name, value, style, explode);
@@ -59,19 +67,13 @@ const serializePrimitiveParameter = (name: string, value: any, style: string): s
 const serializeArrayParameter = (name: string, value: any[], style: string, explode: boolean): string => {
   switch (style) {
     case 'label':
-      if (value.length === 0) {
-        return '.';
-      }
       // label explode=false: .3,4,5 | label explode=true: .3.4.5
       return `.${value.map(enc).join(explode ? '.' : ',')}`;
 
     case 'matrix':
-      if (value.length === 0) {
-        return `;${enc(name)}`;
-      }
       if (explode) {
-        // matrix explode=true: ;id=3;id=4;id=5
-        return value.map((item) => `;${enc(name)}=${enc(item)}`).join('');
+        // matrix explode=true: ;id=3;id=4;id=5 (empty-string items omit = per RFC 6570 §3.2.1)
+        return value.map((item) => (item === '' ? `;${enc(name)}` : `;${enc(name)}=${enc(item)}`)).join('');
       }
       // matrix explode=false: ;id=3,4,5
       return `;${enc(name)}=${value.map(enc).join(',')}`;
@@ -95,34 +97,25 @@ const serializeObjectParameter = (
 
   switch (style) {
     case 'label':
-      if (keys.length === 0) {
-        return '.';
-      }
       if (explode) {
-        // label explode=true: .role=admin.firstName=Alex
-        return `.${keys.map((key) => `${enc(key)}=${enc(value[key])}`).join('.')}`;
+        // label explode=true: .role=admin.firstName=Alex (empty-string values omit = per RFC 6570 §3.2.1)
+        return `.${keys.map((key) => (value[key] === '' ? enc(key) : `${enc(key)}=${enc(value[key])}`)).join('.')}`;
       }
       // label explode=false: .role,admin,firstName,Alex
       return `.${serializedPairs(value, keys).join(',')}`;
 
     case 'matrix':
-      if (keys.length === 0) {
-        return `;${enc(name)}`;
-      }
       if (explode) {
-        // matrix explode=true: ;role=admin;firstName=Alex
-        return keys.map((key) => `;${enc(key)}=${enc(value[key])}`).join('');
+        // matrix explode=true: ;role=admin;firstName=Alex (empty-string values omit = per RFC 6570 §3.2.1)
+        return keys.map((key) => (value[key] === '' ? `;${enc(key)}` : `;${enc(key)}=${enc(value[key])}`)).join('');
       }
       // matrix explode=false: ;id=role,admin,firstName,Alex
       return `;${enc(name)}=${serializedPairs(value, keys).join(',')}`;
 
     default:
-      if (keys.length === 0) {
-        return '';
-      }
       if (explode) {
-        // simple explode=true: role=admin,firstName=Alex
-        return keys.map((key) => `${enc(key)}=${enc(value[key])}`).join(',');
+        // simple explode=true: role=admin,firstName=Alex (empty-string values omit = per RFC 6570 §3.2.1)
+        return keys.map((key) => (value[key] === '' ? enc(key) : `${enc(key)}=${enc(value[key])}`)).join(',');
       }
       // simple explode=false (default): role,admin,firstName,Alex
       return serializedPairs(value, keys).join(',');
